@@ -92,4 +92,3 @@ Design and Analysis of Algorithms, Fall 2026
 | Abdul Fatir | 243526 |
 | Syed Hussain Mehdi | 243586 |
 
-The project follows the emergency routing scenario in the CS332 brief. The group used the earlier [Emergency Simulator](https://github.com/wasay123q/DAA-project) as a reference for the routing and road closure features. RescueGrid uses a separate dataset and new C++ and JavaScript implementations. ChatGPT assisted with the code, tests and documentation.
