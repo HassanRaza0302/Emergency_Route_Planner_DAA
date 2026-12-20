@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RescueGrid | Multan dispatch simulator</title>
+<style>__CSS__</style>
+<body>
+<header>
+ <div class="brand"><svg width="35" height="35" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff783e" d="M11 1H21V11H31V21H21V31H11V21H1V11H11Z"/><path stroke="#102e30" stroke-width="2.4" fill="none" d="M0 16H11L15 9L18 23L22 16H32"/></svg>RescueGrid</div>
+ <nav aria-label="Workspace"><button>Planner</button><button>Analysis</button><button>History</button></nav>
+ <div class="city">Multan <span> / </span> Simulation</div>
+</header>
+<main>
+<section id="planner">
+ <aside>
+  <div class="between"><h1>Route planner</h1><button id="reset" title="Reset simulation">↺ Reset</button></div>
+  <fieldset><legend>Emergency service</legend>
+  <div id="service"><button><svg viewBox="0 0 24 24"><path d="M2 17V5h13v12H8m-5 0H2m13-9h4l3 5v4h-1m-4 0h-2M6 10h5M8.5 7.5v5"/><circle cx="5.5" cy="17.5" r="2"/><circle cx="19" cy="17.5" r="2"/></svg>Ambulance</button><button><svg viewBox="0 0 24 24"><path d="M12 22C3 22 2 13 7 8c0 3 2 4 2 4 3-4 3-8 2-10 7 4 11 10 8 16-1 2-4 4-7 4ZM9 21q-1-4 3-7 4 3 3 7"/></svg>Fire</button><button><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>Police</button></div></fieldset>
+  <label for="start"><i class="from"></i>Dispatch from</label><select id="start"></select>
+  <label for="end"><i class="to"></i>Incident location</label><select id="end"></select>
+  <div id="results" aria-live="polite"></div>
+  <div class="actions"><button id="save">Save route</button><button onclick="show(1)">Compare routes ↗</button></div>
+ </aside>
+ <div class="workspace">
+  <div class="toolbar">
+   <div class="group"><label for="scenario">Scenario</label><select id="scenario"><option value="custom" disabled>Custom map</option><option value="normal">Normal roads</option><option value="bridge">Bridge closure</option><option value="isolate">Isolated zone</option><option value="rush">Rush hour</option></select></div>
+   <div class="group tools"><button id="block"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>Close road</button><button id="delay"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Add traffic</button></div>
+   <button id="undo" disabled>Undo</button>
+  </div>
+  <div id="mobileTime" aria-live="polite"></div>
+  <div class="canvas">
+   <div id="viewport" tabindex="0" aria-label="Scroll the map when zoomed in"><div id="map"></div></div>
+   <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button></div>
+  </div>
+  <div class="legend"><span><i></i>Fastest route</span><span><i></i>Closed</span><span><i></i>Traffic +5 min</span><span>➜ One-way</span><span>Numbers show minutes</span></div>
+  <p id="hint"></p>
+  <details class="picker"><summary>Choose a road by name</summary>
+   <div class="group"><select id="roadList" aria-label="Road"></select><button id="applyRoad">Close road</button></div>
+  </details>
+  <div id="changes"></div>
+ </div>
+</section>
+<section hidden class="sheet" id="analysis"></section>
+<section hidden class="sheet" id="history"></section>
+</main>
+<footer>CS332 · Design and Analysis of Algorithms <span>Fictional roads and travel times for classroom use only.</span></footer>
+<script>
+const cityData=__DATA__;
+__ENGINE__
+__MAP__
+__UI__
+</script>
+</body></html>

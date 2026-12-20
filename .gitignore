@@ -1,0 +1,7 @@
+.vscode/
+*.exe
+*.o
+*.obj
+/build/
+__pycache__/
+.pytest_cache/

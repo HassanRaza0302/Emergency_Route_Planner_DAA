@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RescueGrid | Multan dispatch simulator</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#112f31;--sub:#48625f;--line:#cfdbd6;--paper:#fffefa;--green:#006355;--orange:#f25920}
+body{margin:0;background:#f2f4ee;color:var(--ink);font:14px/1.4 Arial,sans-serif}
+header,nav,.brand,.between,.toolbar,.group,.actions,.legend,footer,button,label,#service,.route,.metrics,.spread{display:flex;align-items:center}
+header{background:#102f31;color:white;height:66px;gap:5vw;padding:0 3vw}
+.brand{font-weight:750;font-size:23px;letter-spacing:-1px;gap:10px}
+nav{height:100%;gap:22px}
+.city{margin-left:auto;font:13px monospace;color:#ddede6}
+.city span{color:#ff986b}
+button,select{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #bccbc6;background:white;color:var(--ink);padding:0 13px;height:40px;min-width:0}
+button{gap:7px;justify-content:center;font-weight:600;font-size:13px}
+button:hover{background:#e7f1ec}
+button:disabled{cursor:default;color:#687775;background:#edf1ed}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+:focus-visible{outline:3px solid #116acb;outline-offset:2px}
+nav button{height:100%;padding:3px 4px 0;border:0;border-bottom:3px solid transparent;border-radius:0;color:#c0d3cf;background:none;font-size:14px}
+nav button.on,nav button:hover{color:white;background:none;border-color:#ff8348}
+main,footer{max-width:1770px;margin:auto}
+#planner{display:grid;grid-template-columns:clamp(320px,26vw,394px) minmax(0,1fr);background:var(--paper);border-bottom:1px solid var(--line)}
+aside{padding:24px clamp(18px,1.8vw,30px);border-right:1px solid var(--line);min-width:0}
+.between,.spread,footer{justify-content:space-between;gap:10px}
+h1,h2,p,fieldset{margin:0}h1,h2{letter-spacing:-.8px;font-size:25px}
+#reset,.textbtn{color:var(--green);border:none;background:none;padding:0 3px}
+fieldset{border:none;padding:0;min-width:0;margin:18px 0}
+legend,label,.kicker{font-weight:600;font-size:13px;margin-bottom:7px;padding:0}
+#service{gap:6px}
+#service button{flex-direction:column;flex:1;height:62px;gap:4px;font-size:12px;padding:0 5px}
+#service svg{width:22px;height:22px}
+#service .active{color:#005648;border-color:#007561;background:#e0f4eb;box-shadow:inset 0 0 0 1px #007561}
+.from,.to{width:10px;height:10px;border:2px solid var(--green);border-radius:50%;margin-right:7px}
+.to{border-color:#b33812;background:#ef6020;border-radius:2px}
+select{font-weight:500}
+aside select{width:100%;height:43px;margin-bottom:16px}
+.metrics{background:#133e3c;color:white;margin:4px 0 18px;padding:16px 17px;border-radius:8px;justify-content:space-between;gap:6px}
+.metrics strong{font-size:36px;letter-spacing:-1px;line-height:1.2}
+.metrics .fail{font-size:20px}
+.metrics small{color:#c4ddd7;display:block;margin-bottom:4px;font-size:12px}
+.metrics b{font-weight:500;font-size:15px}
+.metrics .later{color:#ffb48b}
+.route{gap:12px;position:relative;min-height:32px;font-size:13px}
+.route:before{content:'';border:2px solid #74928b;width:7px;height:7px;background:var(--paper);border-radius:50%;z-index:1;margin:0 3px}
+.route:not(:last-child):after{content:'';position:absolute;left:7px;top:50%;height:100%;background:#a8bbb4;width:2px}
+.route:first-child,.route:last-child{font-weight:bold}
+.route:first-child:before{border-color:var(--green);background:var(--green)}
+.route:last-child:before{border-color:#b33812;background:var(--orange);border-radius:2px}
+.route small{margin-left:auto;font:12px monospace;color:var(--sub)}
+.status{margin:13px 0;color:var(--green);font-size:13px}
+.warning{color:#9b3315}
+.actions{gap:8px;margin-top:17px;flex-wrap:wrap}
+.actions button{flex:auto;padding:0 8px}
+#save,.tools .active{background:var(--green);border-color:var(--green);color:white}
+#save:hover,.tools .active:hover{background:#004a3d}
+.workspace{display:flex;flex-direction:column;min-width:0}
+.toolbar,.legend{gap:12px;padding:14px 22px;flex-wrap:wrap}
+.group{gap:8px}
+.group label{margin:0;color:var(--sub)}
+.tools{margin-left:auto;gap:5px}
+.canvas{position:relative;min-height:clamp(485px,calc(100dvh - 253px),1000px);flex:1;background:#e8eade;overflow:hidden;border-block:1px solid var(--line)}
+#viewport{position:absolute;inset:0;overflow:auto}
+#map{width:100%;height:100%}
+#map svg{width:100%;height:100%;display:block;user-select:none}
+.place,.road{cursor:pointer;outline:0}
+.road:hover .hit,.road:focus-visible .hit{stroke:#004a70;stroke-width:5;stroke-opacity:.55}
+.place:focus-visible .marker,.place:hover .marker{stroke:#116acb;stroke-width:5}
+.zoom{position:absolute;bottom:15px;right:16px;box-shadow:0 1px 6px #17362e24}
+.zoom button{font-size:21px;border-radius:0;width:36px;height:35px;padding:0}
+.zoom button:last-child{font-size:12px}
+.legend{font-size:12px;gap:10px 20px;font-weight:500;padding-bottom:8px}
+.legend i{display:inline-block;width:22px;border-top:4px solid #ed541e;vertical-align:middle;margin-right:6px}
+.legend span:nth-child(2) i{border-top:4px dashed #b32441}
+.legend span:nth-child(3) i{border-color:#c1830b}
+#hint,.notice{padding:2px 22px 12px;color:var(--sub);font-size:13px}
+.notice{border-top:1px solid var(--line);padding-block:2px}
+footer{padding:14px 2vw;color:var(--sub);font-size:12px;flex-wrap:wrap}
+.sheet{padding:32px 5%;max-width:1160px;margin:24px auto;background:var(--paper)}
+.sheet p{margin:6px 0 14px;line-height:1.6;color:#365250}
+.analysis{padding:16px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+.analysis button{display:inline-flex;margin-right:8px}
+summary{font-weight:bold;color:var(--green);cursor:pointer}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:11px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#e0eee8;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:1050px){
+.toolbar{padding:10px;gap:7px}.toolbar button,.toolbar select{padding:0 8px;font-size:12px}.group label{display:none}
+}
+@media(max-width:850px){
+header{height:58px;gap:12px;justify-content:space-between}.brand{font-size:19px;gap:5px}.brand svg{width:28px}nav{gap:9px}nav button{font-size:13px}.city{display:none}
+#planner{display:flex;flex-direction:column}aside{display:contents}aside>*{margin-inline:16px}aside .between{margin:10px 16px 4px}h1{font-size:22px}
+fieldset{margin-block:4px 12px}#service button{height:40px;flex-direction:row}#service svg{width:17px}
+aside select{width:calc(100% - 32px);margin-bottom:10px;height:38px}
+.workspace{order:1}#results{order:2}.actions{order:3;margin-block:0 18px}
+.canvas{min-height:clamp(315px,77vw,590px)}.legend{padding:10px 14px;gap:8px 12px}#hint{padding:0 14px 10px}.toolbar{padding:5px 14px 10px}
+.tools{margin-left:0}.toolbar .group:first-child{flex:1}#scenario{width:100%}.zoom{right:6px;bottom:6px;display:flex}.zoom button{height:30px}
+.sheet{margin:0;padding:20px 14px}.sheet h2{font-size:19px}.sheet button{font-size:12px}
+}
+@media(max-width:480px){
+.toolbar .group:first-child{flex:1 1 70%}.tools{order:3;width:100%}.tools button{flex:1}.toolbar button,.toolbar select{height:35px}.canvas{min-height:350px}nav{gap:4px}.brand{font-size:17px}nav button{font-size:12px}
+}
+@media(max-width:355px){.brand svg,#service svg{display:none}}
+#map{overflow:hidden}
+#mobileTime{display:none}
+.picker{padding:0 22px 12px;font-size:13px}
+.picker .group{margin-top:10px}
+.picker select{flex:1}
+.picker button{min-width:102px;padding:0 5px}
+@media(max-width:850px){
+ #mobileTime{display:block;padding:8px 14px;background:#133e3c;color:white;font-size:13px;font-weight:bold}
+ .picker{padding-inline:14px}.picker .group{flex-wrap:wrap}.picker select{flex:1 1 210px}
+}
+@media(max-width:480px){.zoom button{width:42px;height:36px}}
+</style>
+<body>
+<header>
+ <div class="brand"><svg width="35" height="35" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff783e" d="M11 1H21V11H31V21H21V31H11V21H1V11H11Z"/><path stroke="#102e30" stroke-width="2.4" fill="none" d="M0 16H11L15 9L18 23L22 16H32"/></svg>RescueGrid</div>
+ <nav aria-label="Workspace"><button>Planner</button><button>Analysis</button><button>History</button></nav>
+ <div class="city">Multan <span> / </span> Simulation</div>
+</header>
+<main>
+<section id="planner">
+ <aside>
+  <div class="between"><h1>Route planner</h1><button id="reset" title="Reset simulation">↺ Reset</button></div>
+  <fieldset><legend>Emergency service</legend>
+  <div id="service"><button><svg viewBox="0 0 24 24"><path d="M2 17V5h13v12H8m-5 0H2m13-9h4l3 5v4h-1m-4 0h-2M6 10h5M8.5 7.5v5"/><circle cx="5.5" cy="17.5" r="2"/><circle cx="19" cy="17.5" r="2"/></svg>Ambulance</button><button><svg viewBox="0 0 24 24"><path d="M12 22C3 22 2 13 7 8c0 3 2 4 2 4 3-4 3-8 2-10 7 4 11 10 8 16-1 2-4 4-7 4ZM9 21q-1-4 3-7 4 3 3 7"/></svg>Fire</button><button><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>Police</button></div></fieldset>
+  <label for="start"><i class="from"></i>Dispatch from</label><select id="start"></select>
+  <label for="end"><i class="to"></i>Incident location</label><select id="end"></select>
+  <div id="results" aria-live="polite"></div>
+  <div class="actions"><button id="save">Save route</button><button onclick="show(1)">Compare routes ↗</button></div>
+ </aside>
+ <div class="workspace">
+  <div class="toolbar">
+   <div class="group"><label for="scenario">Scenario</label><select id="scenario"><option value="custom" disabled>Custom map</option><option value="normal">Normal roads</option><option value="bridge">Bridge closure</option><option value="isolate">Isolated zone</option><option value="rush">Rush hour</option></select></div>
+   <div class="group tools"><button id="block"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>Close road</button><button id="delay"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Add traffic</button></div>
+   <button id="undo" disabled>Undo</button>
+  </div>
+  <div id="mobileTime" aria-live="polite"></div>
+  <div class="canvas">
+   <div id="viewport" tabindex="0" aria-label="Scroll the map when zoomed in"><div id="map"></div></div>
+   <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button></div>
+  </div>
+  <div class="legend"><span><i></i>Fastest route</span><span><i></i>Closed</span><span><i></i>Traffic +5 min</span><span>➜ One-way</span><span>Numbers show minutes</span></div>
+  <p id="hint"></p>
+  <details class="picker"><summary>Choose a road by name</summary>
+   <div class="group"><select id="roadList" aria-label="Road"></select><button id="applyRoad">Close road</button></div>
+  </details>
+  <div id="changes"></div>
+ </div>
+</section>
+<section hidden class="sheet" id="analysis"></section>
+<section hidden class="sheet" id="history"></section>
+</main>
+<footer>CS332 · Design and Analysis of Algorithms <span>Fictional roads and travel times for classroom use only.</span></footer>
+<script>
+const cityData="20\n95 80 Police Gulgasht\n245 102 Ambulance Nishtar\n415 68 - Bosan Road\n582 110 Fire North Station\n748 70 - Model Town\n75 247 - Airport\n270 225 - Kachehri\n422 258 - Ghanta Ghar\n555 220 Police Fort Colony\n745 250 - New Multan\n115 380 Fire Cantt\n245 410 - Saddar\n403 383 - Old City\n620 400 - Chowk Kumharan\n756 376 Ambulance City Hospital\n85 550 - Railway Colony\n260 524 Police Industrial Estate\n455 552 - Vehari Road\n596 523 - Stadium\n740 549 - South Gate\n0 1 4 B\n1 2 5 B\n2 3 3 F\n3 4 5 B\n5 6 5 B\n6 7 3 B\n7 8 3 F\n8 9 4 B\n10 11 4 B\n11 12 4 B\n12 13 4 B\n13 14 2 B\n15 16 4 B\n16 17 6 B\n17 18 3 B\n18 19 4 F\n0 5 5 B\n1 6 2 B\n2 7 4 B\n3 8 2 B\n4 9 4 B\n5 10 3 B\n6 11 5 F\n7 12 2 B\n8 13 6 B\n9 14 3 B\n10 15 4 B\n11 16 3 B\n12 17 5 B\n13 18 2 B\n14 19 5 B\n5 1 6 F\n7 3 5 B\n11 15 4 B\n8 4 5 B\n";
+// Both versions read one record per line. Reject incomplete rows before building edges.
+function parseCity(text) {
+  const lines=text.trim().split(/\r?\n/).map(s=>s.trim());
+  const count=lines.shift(),n=Number(count);
+  const integer=(v,max)=>/^\d+$/.test(v) && Number(v)<=max;
+  if(!integer(count,1000)||n<1||lines.length<=n) throw Error('Check the location count and roads.');
+  const nodes=lines.splice(0,n).map((line,i)=>{
+    const [x,y,service,...name]=line.split(/\s+/);
+    if(!integer(x,840)||!integer(y,632)||!['Ambulance','Fire','Police','-'].includes(service)
+       ||!name.length||/[<>&]/.test(name.join(' '))) throw Error('Invalid location '+i+'.');
+    return {x:+x,y:+y,service,name:name.join(' ')};
+  });
+  const arcs=new Set();
+  const roads=lines.map((line,i)=>{
+    const [a,b,w,dir,...extra]=line.split(/\s+/);
+    if(extra.length||!integer(a,n-1)||!integer(b,n-1)||+a===+b||!integer(w,100000)||+w<1
+       ||!['B','F'].includes(dir)) throw Error('Invalid road '+i+'.');
+    const add=(u,v)=>{
+      const key=Number(u)+'/'+Number(v);
+      if(arcs.has(key)) throw Error('Duplicate direction on road '+i+'.');
+      arcs.add(key);
+    };
+    add(a,b);
+    if(dir==='B') add(b,a);
+    return {a:+a,b:+b,w:+w,both:dir==='B'};
+  });
+  return {nodes,roads};
+}
+
+function graph(city,closed,traffic) {
+  const adj=city.nodes.map(()=>[]);
+  city.roads.forEach(({a,b,w,both},id)=>{
+    // Skip the whole road before adding either direction.
+    if(closed.has(id)) return;
+    const cost=w+(traffic.has(id)?5:0);
+    adj[a].push({to:b,cost,id});
+    if(both) adj[b].push({to:a,cost,id});
+  });
+  return adj;
+}
+
+// Scanning 20 locations keeps the code simple and avoids a priority queue.
+function dijkstra(adj,start) {
+  const dist=adj.map(()=>Infinity), prev=adj.map(()=>-1), done=new Set(), order=[];
+  dist[start]=0;
+  while(true) {
+    let u=-1;
+    for(let i=0;i<adj.length;i++)
+      if(!done.has(i) && dist[i]<Infinity && (u<0 || dist[i]<dist[u])) u=i;
+    if(u<0) break; // All remaining locations are unreachable.
+    done.add(u);
+    order.push(u);
+    for(const {to,cost} of adj[u]) {
+      if(dist[u]+cost<dist[to]) {
+        dist[to]=dist[u]+cost;
+        prev[to]=u;
+      }
+    }
+  }
+  return {dist,prev,order};
+}
+
+function bfs(adj,start) {
+  const queue=[start],seen=new Set(queue);
+  for(let head=0;head<queue.length;head++)
+    for(const {to} of adj[queue[head]])
+      if(!seen.has(to)) {seen.add(to);queue.push(to);}
+  return adj.map((_,i)=>i).filter(i=>!seen.has(i));
+}
+
+function bellmanFord(adj,start) {
+  const dist=adj.map(()=>Infinity);
+  dist[start]=0;
+  for(let pass=1;pass<adj.length;pass++) {
+    let changed=false;
+    adj.forEach((edges,u)=>{
+      for(const {to,cost} of edges)
+        if(dist[u]+cost<dist[to]) {dist[to]=dist[u]+cost;changed=true;}
+    });
+    if(!changed) break;
+  }
+  return dist;
+}
+
+function solve(adj,start,end) {
+  const {dist,prev,order}=dijkstra(adj,start),path=[];
+  // Check the distance first. Otherwise a blocked trip would look like a one-stop route.
+  if(isFinite(dist[end]))
+    for(let v=end;v!==-1;v=prev[v]) path.push(v);
+  return {start,end,time:dist[end],path:path.reverse(),lost:bfs(adj,start),dist,order};
+}
+if(typeof module!=='undefined') module.exports={parseCity,graph,solve,bellmanFord};
+
+// Draw the base map once. Only the roads and markers change during a trip.
+function baseMap(){
+  let seed=332;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  let blocks='';
+  for(let y=-90;y<780;y+=53){
+    for(let x=-130;x<1000;x+=80){
+      if(random()<.07) continue;
+      const w=28+random()*42,h=14+random()*24;
+      blocks+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+(random()<.14?'#d7e4cd':'#dddfd3')+'"/>';
+    }
+  }
+  return `<defs>
+    <pattern id="neighbourhood" width="160" height="106" patternUnits="userSpaceOnUse">
+      <rect width="160" height="106" fill="#e8e9df"/>
+      <path d="M0 1H160M0 54H160M1 0V106M81 0V53M40 53V106M121 53V106" stroke="#fafaf4" stroke-width="5"/>
+      <path d="M5 9H70M96 46H150M6 62H31M52 98H106M130 98H154" stroke="#dcdfd4" stroke-width="6"/>
+    </pattern>
+    <pattern id="trees" width="24" height="25" patternUnits="userSpaceOnUse"><rect width="24" height="25" fill="#c2dab3"/><circle cx="6" cy="6" r="3" fill="#b0cfa1"/><circle cx="19" cy="18" r="4" fill="#b8d4a9"/></pattern>
+    <g id="grid"><rect x="-600" y="-300" width="2200" height="1300" fill="url(#neighbourhood)"/><g opacity=".62">${blocks}</g></g>
+    <clipPath id="east"><path d="M480 -500L545 160 525 360 475 1000H1600V-500Z"/></clipPath>
+    <clipPath id="south"><path d="M-500 410L240 350 440 467 1100 390V1100H-500Z"/></clipPath>
+    <path id="water" d="M-400 395C-120 365 25 271 190 295S419 366 575 321 722 282 920 338L1500 395"/>
+  </defs>
+  <use href="#grid" transform="rotate(-12 400 310)"/>
+  <use href="#grid" clip-path="url(#east)" transform="rotate(17 660 200)"/>
+  <use href="#grid" clip-path="url(#south)" transform="rotate(7 430 510)"/>
+  <path fill="url(#trees)" d="M-300 -200H145L104 22 55 54 31 138 -160 165ZM287 115L370 96 397 172 343 204 302 188ZM696 124L868 80 904 206 777 193 751 165ZM-100 412L48 393 70 467 16 505 -120 493ZM468 424L529 395 562 481 501 506ZM255 616L380 575 425 705H232Z"/>
+  <g fill="none" stroke="#fffef6" stroke-width="7" stroke-linejoin="round">
+  <path d="M-140 203L129 157 224 56 450 12 497 157 654 168 899 -95M-85 595L192 471 345 435 504 480 780 436 920 568M141 -70L169 133 205 248 160 441 111 665M916 219L714 177 646 255 681 493 623 706"/>
+  <path d="M-40 30L178 78 380 43 568 68 660 18 980 94M-50 403L302 376 330 200 477 120 698 70M242 692L333 460 484 394 571 371 788 366 976 435"/>
+  </g>
+  <path d="M-160 686L155 497 400 463 662 591 1080 666" fill="none" stroke="#a2a89e" stroke-width="4"/>
+  <path d="M-160 686L155 497 400 463 662 591 1080 666" fill="none" stroke="#f5f5ed" stroke-width="2" stroke-dasharray="6 4"/>
+  <use href="#water" stroke="#c7dfc2" stroke-width="43" fill="none"/>
+  <use href="#water" stroke="#94cbd8" stroke-width="27" fill="none"/>
+  <use href="#water" stroke="#acdce5" stroke-width="23" fill="none"/>
+  <text x="137" y="300" fill="#326879" font-size="10" letter-spacing="2.3" font-weight="bold" transform="rotate(5 137 300)">CANAL</text>
+  <g font-size="11" letter-spacing="3" fill="#617872" font-weight="bold"><text x="285" y="24">NORTH DISTRICT</text><text x="30" y="462" transform="rotate(-12 30 462)">CANTT</text><text x="541" y="598">SOUTH DISTRICT</text></g>
+  <g transform="translate(804 36)" fill="#244744"><text y="-10" text-anchor="middle" font-size="12" font-weight="bold">N</text><path d="M0 -7L-8 16L0 10L8 16Z"/></g>`;
+}
+
+// A gentle bend leaves room for a time label at the road's midpoint.
+function geometry({a,b},id){
+  const A=nodes[a],B=nodes[b],dx=B.x-A.x,dy=B.y-A.y;
+  const angle=Math.atan2(dy,dx),bend=[7,-8,5,-6,9,-5][id%6];
+  const x=(A.x+B.x)/2-Math.sin(angle)*bend,y=(A.y+B.y)/2+Math.cos(angle)*bend;
+  const path=`M${A.x} ${A.y}Q${2*x-(A.x+B.x)/2} ${2*y-(A.y+B.y)/2} ${B.x} ${B.y}`;
+  return {x,y,angle:angle*180/Math.PI,path};
+}
+
+let backdrop='',zoom=1;
+function scaleMap(level){
+  const view=$('viewport'),old=zoom;
+  zoom=Math.min(3,Math.max(1,level));
+  const cx=(view.scrollLeft+view.clientWidth/2)/old,cy=(view.scrollTop+view.clientHeight/2)/old;
+  $('map').style.width=$('map').style.height=zoom*100+'%';
+  view.scrollLeft=cx*zoom-view.clientWidth/2;
+  view.scrollTop=cy*zoom-view.clientHeight/2;
+  $('plus').disabled=zoom>=3;
+  $('minus').disabled=zoom<=1;
+}
+function draw(){
+  const focus=document.activeElement?.closest?.('[data-place],[data-road]');
+  const selector=focus && (focus.hasAttribute('data-place')?'[data-place="'+focus.dataset.place+'"]':'[data-road="'+focus.dataset.road+'"]');
+  if(!backdrop) backdrop=baseMap();
+  let base='',overlay='',controls='',markers='';
+  roads.forEach((r,id)=>{
+    const {a,b,w,both}=r;
+    const {x,y,angle,path}=geometry(r,id);
+    const step=plan.path.findIndex((v,i)=>i>0 && ((v===b && plan.path[i-1]===a)||(v===a && plan.path[i-1]===b)));
+    const used=step>0,blocked=closed.has(id),slow=traffic.has(id);
+    const ink=blocked?'#ad1f42':slow?'#885000':used?'#b93408':'#455e5b';
+    const label=roadName(id)+' · '+(blocked?'closed':minutes(w+(slow?5:0))+(slow?' with traffic':''));
+    const line=(color,size,dash='')=>`<path d="${path}" stroke="${color}" stroke-width="${size}" stroke-dasharray="${dash||'none'}" fill="none"/>`;
+    base+=line('#b3bdb1',12)+line('#fffefa',9);
+    if(used) overlay+=line('#fffaf3',14)+line('#ed541e',9);
+    if(blocked) overlay+=line(ink,6,'9 5');
+    if(slow) overlay+=line('#e4a212',used?4:6,'5 3');
+    const arrowAngle=angle+(used&&plan.path[step]===a?180:0);
+    controls+=`<g class="road" role="button" tabindex="0" aria-label="${label}" data-road="${id}">
+      <title>${label}</title><path class="hit" d="${path}" stroke="transparent" stroke-width="28" fill="none"/>
+      ${(!both||used)&&!blocked?`<path transform="translate(${x} ${y}) rotate(${arrowAngle})" d="M21 -6L32 0L21 6Z" fill="${used?'#fff':'#254847'}" stroke="${used?'#a83a15':'#fff'}" stroke-width=".8"/>`:''}
+      <rect x="${x-12}" y="${y-10}" width="24" height="20" rx="6" fill="${blocked||used||slow?ink:'#fffefa'}" stroke="${blocked||used||slow?'white':'#b3bdb1'}"/>
+      <text x="${x}" y="${y+4.5}" font-size="${blocked?17:13}" fill="${blocked||used||slow?'white':ink}" text-anchor="middle" font-weight="bold">${blocked?'×':w+(slow?5:0)}</text></g>`;
+  });
+  nodes.forEach(({x,y,name,service:s},i)=>{
+    const origin=i===plan.start,end=i===plan.end,station=s===service,lost=plan.lost.includes(i);
+    const fill=end?'#b7390d':origin?'#006355':lost?'#a12542':station?'#006355':plan.path.includes(i)?'#e54d15':'#294747';
+    const symbol=end&&origin?'AB':end?'B':origin?'A':lost?'×':station?'+':'';
+    const above=[1,2,3,4,6,7,8,9,11,12,14].includes(i);
+    const offset=(above?-1:1)*(symbol?28:21);
+    markers+=`<g class="place" tabindex="0" role="button" data-place="${i}" aria-label="Set incident at ${name}${lost?', unreachable':''}">
+      <title>${name}${station?' · '+s+' station':''}${lost?' · unreachable':''}</title>
+      <circle cx="${x}" cy="${y}" r="17" fill="transparent"/>
+      <circle class="marker" cx="${x}" cy="${y}" r="${origin||end?16:symbol?11:7}" stroke="#fff" stroke-width="3" fill="${fill}"/>
+      <text x="${x}" y="${y+5}" text-anchor="middle" font-weight="bold" fill="#fff" font-size="14">${symbol}</text>
+      <text x="${x}" y="${y+offset+5}" text-anchor="middle" font-weight="bold" font-size="14" stroke="#f8f9f1" stroke-width="5" stroke-linejoin="round" paint-order="stroke" fill="#183534">${name}</text></g>`;
+  });
+  $('map').innerHTML=`<svg viewBox="0 0 840 632" style="overflow:visible" aria-label="Multan simulation. A is the start and B is the incident.">${backdrop}<g stroke-linecap="round">${base}${overlay}</g>${controls}${markers}</svg>`;
+  // Replacing the SVG discards the focused element. Return to the same map control.
+  if(selector) $('map').querySelector(selector)?.focus({preventScroll:true});
+}
+
+const $=id=>document.getElementById(id);
+let city;
+try {
+  city=parseCity(cityData);
+  if(city.nodes.length!==20 || city.roads.length!==35 || !['Ambulance','Fire','Police'].every(s=>city.nodes.some(n=>n.service===s)))
+    throw new Error('The supplied scenarios need the original city layout.');
+} catch(error){
+  document.querySelector('main').textContent='Cannot load the map. '+error.message+' Check city.txt and rebuild the page.';
+  throw error;
+}
+const {nodes,roads}=city;
+const nameOf=i=>nodes[i].name;
+const minutes=t=>isFinite(t)?t+' min':'No route';
+const itinerary=r=>r.path.map(nameOf).join(' → ')||'No route';
+const normal=graph(city,new Set(),new Set());
+let closed=new Set(),traffic=new Set(),service='Ambulance',mode='block',plan,baseline,adj;
+let historyList=[];
+const validNode=id=>/^[0-9]+$/.test(String(id)) && String(+id)===String(id) && +id<nodes.length;
+function validEntry(e){
+  const validRoads=list=>Array.isArray(list) && list.every(id=>Number.isInteger(id) && id>=0 && id<roads.length);
+  return e && ['Ambulance','Fire','Police'].includes(e.service) && (e.start==='auto'||validNode(e.start))
+    && validNode(e.end) && validRoads(e.closed) && validRoads(e.traffic)
+    && !e.traffic.some(id=>e.closed.includes(id)) && typeof e.summary==='string';
+}
+try{
+  const saved=JSON.parse(localStorage.getItem('grid-v1')||'[]');
+  if(Array.isArray(saved)) historyList=saved.filter(validEntry).slice(0,30);
+}catch{ /* The planner also works when the browser blocks local storage. */ }
+
+let previous=[];
+function remember(){
+  previous.push({closed:[...closed],traffic:[...traffic],scenario:$('scenario').value});
+  if(previous.length>50) previous.shift();
+}
+$('undo').onclick=()=>{
+  const state=previous.pop();
+  if(!state) return;
+  closed=new Set(state.closed);traffic=new Set(state.traffic);
+  $('scenario').value=state.scenario;update();
+};
+$('plus').onclick=()=>scaleMap(zoom+.5);
+$('minus').onclick=()=>scaleMap(zoom-.5);
+$('fit').onclick=()=>scaleMap(1);
+
+const options=nodes.map((p,i)=>'<option value="'+i+'">'+p.name+'</option>').join('');
+$('end').innerHTML=options;
+$('end').value=13;
+
+function setService(value){
+  service=value;
+  for(const b of $('service').children) {
+    b.classList.toggle('active',b.textContent===value);
+    b.setAttribute('aria-pressed',b.textContent===value);
+  }
+  $('start').innerHTML='<option value="auto">Nearest available station</option>'+
+    nodes.map((p,i)=>p.service===value?'<option value="'+i+'">'+p.name+' · '+value+'</option>':'').join('')+
+    '<optgroup label="Custom starting point">'+nodes.map((p,i)=>p.service!==value?'<option value="'+i+'">'+p.name+'</option>':'').join('')+'</optgroup>';
+}
+function update(){
+  adj=graph(city,closed,traffic);
+  const end=+$('end').value;
+  const candidates=$('start').value==='auto'?nodes.map((n,i)=>n.service===service?i:-1).filter(i=>i>=0):[+$('start').value];
+  plan=candidates.map(i=>solve(adj,i,end)).sort((a,b)=>a.time-b.time)[0];
+  // Keep the start fixed so the comparison measures only the effect of road changes.
+  baseline=solve(normal,plan.start,end);
+  const delta=plan.time-baseline.time;
+  $('undo').disabled=!previous.length;
+  $('mobileTime').textContent=minutes(plan.time)+(delta>0&&isFinite(delta)?'  ·  +'+minutes(delta)+' delay':'')+'  /  '+nameOf(plan.start)+' → '+nameOf(end);
+  const selected=$('roadList').value||'0';
+  $('roadList').innerHTML=roads.map((r,i)=>`<option value="${i}">${roadName(i)} · ${closed.has(i)?'Closed':minutes(r.w+(traffic.has(i)?5:0))}</option>`).join('');
+  $('roadList').value=selected;
+  roadAction();
+  const available=plan.path.length>0;
+  const same=plan.start===end;
+  $('results').innerHTML=`<div class="metrics">
+    <div><small>Travel time</small>${available?'<strong>'+plan.time+'</strong> min':'<strong class="fail">No route</strong>'}</div>
+    <div><small>Normal</small><b>${minutes(baseline.time)}</b></div>
+    <div><small>Delay</small><b class="${delta>0?'later':''}">${available?(delta>0?'+':'')+minutes(delta):'—'}</b></div></div>
+    <div class="kicker">${same?'Already at the incident':available?'Route from '+nameOf(plan.start):'Incident at '+nameOf(end)}</div>
+    <div>${plan.path.map(i=>`<div class="route">${nameOf(i)}<small>${minutes(plan.dist[i])}</small></div>`).join('')||
+      '<p>No open route from '+($('start').value==='auto'?'any '+service.toLowerCase()+' station':nameOf(plan.start))+'. Restore a road or change the start.</p>'}</div>
+    <p class="status ${plan.lost.length?'warning':''}">${plan.lost.length?'Unreachable from '+nameOf(plan.start)+' · '+plan.lost.map(nameOf).join(', '):'All '+nodes.length+' locations reachable'}</p>`;
+  $('hint').textContent=(mode==='block'?'Click a road to close it or reopen it.':'Click a road to add or remove a five-minute delay.')+' A = start, B = incident. Select a location to move B.';
+  $('changes').innerHTML=[...closed,...traffic].map(id=>`<div class="spread notice sep"><span>${closed.has(id)?'Closed':'Slow'} · ${roadName(id)}</span><button class="textbtn" onclick="clearRoad(${id})">Restore</button></div>`).join('');
+  $('save').textContent='Save route';
+  draw();
+  analysis();
+}
+function roadName(i){
+  const r=roads[i];
+  return nameOf(r.a)+(r.both?' ↔ ':' → ')+nameOf(r.b);
+}
+function roadAction(){
+  const id=+$('roadList').value;
+  $('applyRoad').textContent=mode==='block'?(closed.has(id)?'Reopen road':'Close road'):(traffic.has(id)?'Clear traffic':'Add traffic');
+}
+$('roadList').onchange=roadAction;
+$('applyRoad').onclick=()=>toggleRoad(+$('roadList').value);
+
+function clearRoad(id){
+  remember();closed.delete(id);traffic.delete(id);$('scenario').value='custom';update();
+}
+function toggleRoad(id){
+  const target=mode==='block'?closed:traffic;
+  if(target.has(id)) return clearRoad(id);
+  remember();closed.delete(id);traffic.delete(id);target.add(id);
+  $('scenario').value='custom';update();
+}
+
+function analysis(){
+  const check=bellmanFord(adj,plan.start);
+  $('analysis').innerHTML=`<div class="spread"><h2>Route comparison</h2><button onclick="show(0)">Back to planner</button></div>
+  <div class="analysis"><b>All roads open · ${minutes(baseline.time)}</b><p>${itinerary(baseline)}</p></div>
+  <div class="analysis"><b>Current conditions · ${minutes(plan.time)}</b><p>${itinerary(plan)}</p></div>
+  <h2>Algorithm check</h2><p>From ${nameOf(plan.start)}, Dijkstra and Bellman-Ford ${check.every((d,i)=>d===plan.dist[i])?'give the same result for every location.':'disagree. Check the graph.'} BFS reached ${nodes.length-plan.lost.length} of ${nodes.length} locations.</p>
+  <p>Active network · ${nodes.length} vertices · ${adj.flat().length} directed edges · ${closed.size} closed roads · ${traffic.size} delayed roads</p>
+  <details class="analysis"><summary>How the algorithms work</summary>
+  <p>V counts locations and E counts open directed edges. Dijkstra’s algorithm scans the unvisited locations and picks the one with the shortest known travel time. Every road takes time, so a later detour cannot improve that result. The planner follows the previous stops backwards to recover the route. Each run takes O(V² + E) time.</p>
+  <p>Breadth-first search (BFS) follows open roads in the direction of travel. Any location it misses is unreachable from this starting point. The search takes O(V + E) time.</p>
+  <p>Bellman-Ford checks every edge on each pass. It stops when no travel time improves or after V − 1 passes. Its worst-case running time is O(VE). The graph takes O(V + E) space, and each algorithm needs O(V) extra space per run.</p>
+  <p>Automatic dispatch compares travel times from all stations for the selected service. If two tie, the first station in the data file wins. Both routes above start at the same location.</p>
+  <b>Order in which Dijkstra’s algorithm confirmed travel times</b><p>${plan.order.map(nameOf).join(' → ')}</p></details>
+  <div class="tablewrap"><table><thead><tr><th>Location</th><th>Normal</th><th>Dijkstra</th><th>Bellman-Ford</th><th>BFS</th></tr></thead><tbody>${nodes.map((n,i)=>`<tr><td>${n.name}</td><td>${minutes(baseline.dist[i])}</td><td>${minutes(plan.dist[i])}</td><td>${minutes(check[i])}</td><td>${plan.lost.includes(i)?'Unreachable':'Reachable'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function show(i){
+  ['planner','analysis','history'].forEach((id,j)=>{
+    $(id).hidden=i!==j;
+    document.querySelectorAll('nav button')[j].classList.toggle('on',i===j);
+  });
+  if(i===2) renderHistory();
+  if(i===0 && $('viewport').clientWidth && zoom===1) scaleMap(1);
+  document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'));
+  window.scrollTo(0,0);
+}
+function persist(){
+  try{localStorage.setItem('grid-v1',JSON.stringify(historyList));return true}catch{return false}
+}
+function renderHistory(){
+  $('history').innerHTML='<h2>Saved routes</h2><p>Choose Save route in the planner to replay a trip here. This browser keeps your last 30 trips. If local storage is unavailable, reloading the page clears the list.</p>';
+  if(!historyList.length){
+    const empty=document.createElement('p');
+    empty.textContent='No saved routes yet.';
+    $('history').append(empty);
+  }
+  historyList.forEach((entry,i)=>{
+    const row=document.createElement('div');
+    row.className='analysis sep';
+    const p=document.createElement('p');
+    p.textContent=entry.summary;
+    row.append(p);
+    for(const label of ['Replay','Delete']){
+      const button=document.createElement('button');
+      button.textContent=label;
+      button.onclick=()=>{
+        if(label==='Delete'){historyList.splice(i,1);persist();renderHistory();return;}
+        previous=[];setService(entry.service);
+        $('start').value=entry.start;$('end').value=entry.end;
+        closed=new Set(entry.closed);traffic=new Set(entry.traffic);
+        $('scenario').value='custom';update();show(0);
+      };
+      row.append(button);
+    }
+    $('history').append(row);
+  });
+}
+$('save').onclick=()=>{
+  historyList.unshift({service,start:$('start').value,end:$('end').value,closed:[...closed],traffic:[...traffic],
+    summary:[new Date().toLocaleString(),service,minutes(plan.time),plan.path.length?itinerary(plan):nameOf(plan.start)+' → '+nameOf(plan.end)].join(' · ')});
+  historyList=historyList.slice(0,30);
+  $('save').textContent=persist()?'Saved':'Saved until reload';
+};
+function scenario(kind){
+  previous=[];closed.clear();traffic.clear();
+  if(!['normal','bridge','isolate','rush'].includes(kind)) kind='normal';
+  if(kind!=='normal'){
+    setService('Ambulance');$('start').value=1;
+    $('end').value=kind==='isolate'?19:13;
+  }
+  if(kind==='bridge') closed.add(23);
+  if(kind==='rush') traffic=new Set([5,23,10]);
+  // Roads 15 and 30 are the only ways into South Gate.
+  if(kind==='isolate') closed=new Set([15,30]);
+  $('scenario').value=kind;update();
+}
+function tool(id){
+  mode=id;
+  for(const key of ['block','delay']){
+    $(key).classList.toggle('active',mode===key);
+    $(key).setAttribute('aria-pressed',mode===key);
+  }
+  update();
+}
+$('scenario').onchange=e=>scenario(e.target.value);
+$('start').onchange=$('end').onchange=update;
+for(const b of $('service').children) b.onclick=()=>{setService(b.textContent);update()};
+for(const key of ['block','delay']) $(key).onclick=()=>tool(key);
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>show(i));
+$('map').onclick=e=>{
+  const g=e.target.closest('g[data-road],g[data-place]');
+  if(!g) return;
+  if(g.hasAttribute('data-road')) {$('roadList').value=g.dataset.road;toggleRoad(+g.dataset.road);}
+  else {$('end').value=g.dataset.place;update();}
+};
+$('map').onkeydown=e=>{
+  if(!e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();$('map').onclick(e);}
+};
+function reset(){
+  setService('Ambulance');$('start').value=1;$('end').value=13;
+  $('roadList').value='0';show(0);mode='block';scenario('normal');tool('block');scaleMap(1);
+}
+$('reset').onclick=reset;
+reset();
+
+</script>
+</body></html>
